@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BARBERÍA BANDO CUTS — Agenda de Citas</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;600;700&family=Open+Sans:ital,wght@0,400;0,600;1,400&family=Oswald:wght@600;700&family=Raleway:wght@300;400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="#tab-booking">
+      <img src="TU_URL_DEL_LOGO_AQUI.png" alt="Logo Bando Cuts" onerror="this.style.display='none'" />
+      <span class="brand-name">ʙᴀʀʙᴇʀɪᴀ ʙᴀɴᴅᴏ ᴄᴜᴛꜱ</span>
+    </a>
+
+    <div class="header-actions">
+      <span id="syncStatus" class="status-pill">Modo local</span>
+      <div id="adminTabs" class="tabs hidden">
+        <button class="tab-btn active" data-tab="booking">Agendar cita</button>
+        <button class="tab-btn" data-tab="admin">Servicios y días</button>
+        <button class="tab-btn" data-tab="appointments">Citas (<span id="apptCount">0</span>)</button>
+      </div>
+      <button id="openLoginBtn" type="button" class="btn">Admin</button>
+      <button id="logoutAdminBtn" type="button" class="btn btn-danger hidden">Salir</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <h1 class="section-heading">SERVICIOS &amp; RESERVAS</h1>
+
+    <!-- SECCIÓN 1: AGENDAR CITA -->
+    <section id="tab-booking" class="grid-main booking-grid">
+      <div class="card">
+        <h2><span class="step-badge">1</span> Selecciona el día</h2>
+        <div class="cal-header">
+          <button id="prevMonth" type="button">&lsaquo;</button>
+          <strong id="monthLabel"></strong>
+          <button id="nextMonth" type="button">&rsaquo;</button>
+        </div>
+        <div class="cal-weekdays">
+          <div>Dom</div><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div>
+        </div>
+        <div id="calendarDays" class="cal-days"></div>
+        <p class="option-sub" style="margin-top: 10px;">
+          Los días tachados no tienen servicio o ya pasaron.
+        </p>
+      </div>
+
+      <div class="card">
+        <h2><span class="step-badge">2</span> Selecciona la hora</h2>
+        <p id="selectedDateLabel" class="option-sub" style="margin-bottom: 10px;">
+          Primero elige un día en el calendario.
+        </p>
+        <div id="timeSlots" class="slots-grid"></div>
+        <p class="option-sub" style="margin-top: 10px;">
+          En rojo: horarios ocupados o sin espacio suficiente para tu duración.
+        </p>
+      </div>
+
+      <div class="card card-span-2">
+        <h2><span class="step-badge">3</span> Servicio y datos</h2>
+        <p class="rule-note">
+          Puedes elegir hasta <strong>2 servicios básicos</strong> (30 min c/u; 2 básicos = 60 min) o <strong>1 paquete</strong> (60 min). No se combinan entre sí.
+        </p>
+        <div id="servicesList"></div>
+
+        <div class="summary-box">
+          <strong>Resumen:</strong><br />
+          Día: <span id="sumDate">Sin elegir</span><br />
+          Hora: <span id="sumTime">Sin elegir</span><br />
+          Duración estimada: <span id="sumDuration">0 min</span><br />
+          Servicios: <span id="sumService">Sin elegir</span>
+        </div>
+
+        <form id="bookingForm">
+          <div class="form-group">
+            <label for="clientName">Tu nombre</label>
+            <input type="text" id="clientName" placeholder="Ej. Carlos Pérez" required />
+          </div>
+          <div class="form-group">
+            <label for="clientInstagram">Usuario de Instagram</label>
+            <input type="text" id="clientInstagram" placeholder="Ej. @tu_usuario" required />
+          </div>
+          <div class="form-group">
+            <label for="clientPhone">Teléfono (WhatsApp)</label>
+            <input type="tel" id="clientPhone" placeholder="Ej. 7221234567" required />
+          </div>
+          <button id="confirmBookingBtn" type="submit" class="btn btn-primary" style="width:100%;">Confirmar cita</button>
+          <div id="bookingMsg"></div>
+
+          <div id="waShareBox" class="wa-box hidden">
+            <p>Enviar detalles por WhatsApp:</p>
+            <div class="wa-actions">
+              <a id="waBarberLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa">A la barbería</a>
+              <a id="waClientLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-wa secondary">Al cliente</a>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 2: ADMINISTRAR SERVICIOS Y DÍAS (solo admin) -->
+    <section id="tab-admin" class="grid-main hidden">
+      <div class="card">
+        <h2>Días con servicio</h2>
+        <p class="option-sub" style="margin-bottom: 12px;">
+          Activa o desactiva los días en los que se aceptan citas:
+        </p>
+        <div id="workingDaysConfig" class="days-config"></div>
+
+        <h2 style="margin-top: 18px;">Horario de atención</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div class="form-group">
+            <label for="startHour">Hora inicio (0-23)</label>
+            <input type="number" id="startHour" min="0" max="22" />
+          </div>
+          <div class="form-group">
+            <label for="endHour">Hora cierre (1-24)</label>
+            <input type="number" id="endHour" min="1" max="24" />
+          </div>
+        </div>
+        <button id="saveScheduleBtn" type="button" class="btn btn-primary" style="width:100%;">Guardar días y horario</button>
+        <div id="scheduleMsg"></div>
+      </div>
+
+      <div class="card">
+        <h2>Agregar nuevo servicio</h2>
+        <form id="addServiceForm">
+          <div class="form-group">
+            <label for="serviceName">Nombre del servicio</label>
+            <input type="text" id="serviceName" placeholder="Ej. Tinte, Perfilado, Combo" required />
+          </div>
+          <div class="form-group">
+            <label for="serviceGroup">Categoría / Regla</label>
+            <select id="serviceGroup">
+              <option value="basic">Básico (30 min · máx. 2)</option>
+              <option value="combo">Paquete (60 min · solo 1)</option>
+            </select>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+            <div class="form-group">
+              <label for="serviceDuration">Duración (min)</label>
+              <input type="number" id="serviceDuration" min="30" step="30" value="30" required />
+            </div>
+            <div class="form-group">
+              <label for="servicePrice">Precio ($)</label>
+              <input type="number" id="servicePrice" min="0" step="10" value="160" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="serviceDetail">Descripción (opcional)</label>
+            <textarea id="serviceDetail" placeholder="Ej. Incluye vaporizador, toalla caliente y masaje"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">+ Agregar servicio</button>
+        </form>
+
+        <h2 style="margin-top: 20px;">Servicios disponibles</h2>
+        <div id="adminServicesList"></div>
+      </div>
+    </section>
+
+    <!-- SECCIÓN 3: CITAS AGENDADAS (solo admin) -->
+    <section id="tab-appointments" class="card hidden">
+      <div class="admin-header">
+        <div>
+          <h2 style="margin-bottom:4px;">Citas agendadas</h2>
+          <p class="option-sub">Agrupadas por día y ordenadas de la más próxima a atender a la más tardía.</p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <input type="date" id="apptFilterDate" style="width:auto; padding:8px 10px;" />
+          <button id="btnClearDateFilter" type="button" class="btn">Todas</button>
+          <button id="btnExportCsv" type="button" class="btn">Exportar CSV</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nombre</th>
+              <th>Instagram</th>
+              <th>Servicio</th>
+              <th>Costo</th>
+              <th>Hora</th>
+              <th>Teléfono</th>
+              <th>Acción</th>
+            </tr>
+          </thead>
+          <tbody id="appointmentsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="footnote">BEBIDA DE CORTESÍA EN TODOS LOS SERVICIOS • PUNTUALIDAD DE 10 MINUTOS</p>
+  </main>
+
+  <!-- MODAL ACCESO ADMINISTRADOR -->
+  <div id="loginModal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <h2 style="margin-bottom: 8px;">Acceso administrador</h2>
+      <p class="option-sub" style="margin-bottom: 12px;">
+        Ingresa tu clave para gestionar servicios, días y citas.
+      </p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="adminPinInput">Clave / PIN</label>
+          <input type="password" id="adminPinInput" placeholder="••••" required />
+        </div>
+        <div id="loginError" class="msg err hidden">Clave incorrecta.</div>
+        <div class="modal-actions">
+          <button type="button" id="cancelLoginBtn" class="btn">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Entrar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
